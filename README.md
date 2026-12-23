@@ -65,7 +65,7 @@ Requirements: Windows 10 or 11, 64-bit.
 - **USB drives.** Plugging one in offers to copy or move its 3D files into the library.
 - **Hidden folders.** Leave a folder out of the gallery, search, Review and everything an assistant is shown.
 - **AI assistants (optional).** Claude, ChatGPT or Gemini, with your own API key.
-- **Phone access (optional; home network only, not encrypted).** Pair a phone or tablet on the same home network with a one-time code and use your library from its browser. Off until you switch it on.
+- **Phone access (optional; home network only, not encrypted).** Pair a phone or tablet on the same home network with a one-time code and use your library from its browser. Off until you switch it on. With Tailscale on the computer and the phone, a paired phone can also reach it away from home, over that private, encrypted link.
 - **Help inside the program.** A guide, every keyboard shortcut, what is new, and a privacy statement, all under Help.
 
 ## AI keys
@@ -84,7 +84,7 @@ A key is entered on the computer itself, stored there encrypted by Windows for y
 - **AI features** send something only if you entered a key, and only when you press a button or send a message. The request goes straight from your computer to the company whose key you entered. It can hold preview pictures, file and folder names, descriptions and tags, facts read from your files, and what you type. Model files are never sent. Hidden folders and the contents of zip files are never shown or sent.
 - **Find models online** is a web browser in a window of its own, and it talks to the internet only if you open it. A site you visit there sees what any website sees and can keep cookies and a sign-in, which stay on your computer until you press Clear sign-ins. Its pages cannot see your library, your files or your AI keys, and PrintBinder keeps no record of the pages you visit, except that each file you download there has the page it came from noted with it in your library's data folder.
 - **Looking for an update** asks the place the releases are published whether there is a newer version. The request says nothing about you or your library.
-- **Phone access** is off until you switch it on. It works inside your home network only and is **not encrypted**, so use it only on a network you trust, never on public Wi-Fi. Only devices you paired with a one-time code can connect.
+- **Phone access** is off until you switch it on. It works inside your home network only and is **not encrypted**, so use it only on a network you trust, never on public Wi-Fi. Only devices you paired with a one-time code can connect. If the computer runs Tailscale, a paired device on your own Tailscale account is answered as well; nothing is opened to the internet.
 
 The full statement is in the program under **Help > Privacy**.
 

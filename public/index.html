@@ -3045,6 +3045,11 @@ PG.shortcuts = SHORTCUTS;
 // build being made now: it is shown under the number the program reports, as long as that is newer than every numbered entry.
 // When a release is cut, give it its number and start a new '' entry for the next one.
 const WHATSNEW = [
+  { v: '2.2.4', title: 'Phone access away from home', items: [
+    'If this computer and your phone both run <b>Tailscale</b>, signed in to the same account, the phone can use your library from anywhere, not just on the home Wi-Fi. <b>Phone access</b> shows an “Away from home” address with its own square to pair with.',
+    'That link is private to your own devices and encrypted. Nothing is opened to the internet, and a phone still has to be paired with a code shown on the computer.',
+    'Without Tailscale nothing changes: Phone access stays inside the home network.',
+  ] },
   { v: '2.2.3', title: 'One search, every site', items: [
     'In <b>Find models</b>, type what you are after once and each site gets a tab with its own results: Printables, MakerWorld, Creality Cloud and Thingiverse. A tab is loaded when you first look at it. You do not need to be signed in to search.',
     'If your own library already has models that match, the tab row says how many, and takes you to them in the gallery.',
@@ -3194,7 +3199,8 @@ const GUIDE = [
     <p>A zip shows as a package with a count of the 3D files inside. Open it to see its contents with previews — looking unpacks nothing. Take out the files you choose, or unpack everything into a folder beside it; each file is checked against the zip’s own checksum, and unpacking can be undone. What is inside a zip is not part of the library, and is never sent to an AI, until it is taken out.</p>`],
   ['phone', 'Phone access', () => `<p><b>Home network only, not encrypted.</b> Optional, and off until you switch it on${REMOTE ? ' on the computer' : ' (<button class="linkb" data-help="do-phone">Phone…</button>)'}. A phone or tablet on the same home network pairs once with a code shown on the computer, and then uses the same library and the same Review list in its browser. The computer has to be on with ${esc(APP())} running.</p>
     <p>On a phone, ☰ opens the folder list and ⋯ holds what a right-click holds on the computer; a long press selects. A few things stay on the computer: entering AI keys, slicers, and opening files in other programs.</p>
-    <p>The connection works inside your home network only and is not encrypted, so switch it on only on a network you trust, never on public Wi-Fi.</p>`],
+    <p>The connection works inside your home network only and is not encrypted, so switch it on only on a network you trust, never on public Wi-Fi.</p>
+    <p><b>Away from home.</b> If this computer and the phone both run Tailscale, signed in to the same account, Phone access also shows an “Away from home” address. The phone pairs once for that address and can then reach your library from anywhere, over a link that is private to your own devices and encrypted. If the page does not open, Windows Firewall is the usual reason: under <b>Allow an app through firewall</b>, ${esc(APP())} needs <b>Private</b> ticked.</p>`],
   ['updates', 'Updates', () => `<p>The program looks for a newer version when it starts and shows a notice when there is one; <b>Help &gt; Check for updates</b> looks at once. Nothing is installed until you press the button. After an update, “What’s new” says what changed.</p>
     <p>When several computers share one library, a copy older than the one that last worked on the library opens <b>look only</b> — it can browse but not change anything — until it has been updated.</p>`],
   ['kept', 'Where things are kept', () => `<table class="helpkeys"><tr><td><b>Your files</b></td><td>Where you put them. The program adds only two folders of its own to a library: <code>${esc(S.trash || '_Removed by Gallery')}</code> (removed files) and <code>${esc(OWNDIR())}</code> (its data).</td></tr>
@@ -3213,6 +3219,7 @@ const privacyHTML = () => `<h3>Privacy</h3>
   <li><b>Feedback — only if you send it.</b> “Give feedback” opens your own email program with a message you can read and change. Nothing is sent until you press Send there.</li></ul>
   <h4>Phone access — home network only, not encrypted</h4>
   <p>Off until you switch it on. When it is on, the computer answers only devices on the same local network, and only ones you have paired with a one-time code. It is not reachable from the internet. <b>The connection is not encrypted</b>: someone else on the same network could, in principle, see what passes between the phone and the computer, so use it only on a network you trust.</p>
+  <p>If this computer runs Tailscale, a paired device on your own Tailscale account is answered too, wherever it is. That link is encrypted by Tailscale and reaches only devices signed in to your account; ${esc(APP())} opens nothing to the internet for it.</p>
   <h4>AI keys</h4>
   <p>A key is stored on the computer it was entered on, in this Windows user’s settings folder, encrypted by Windows. It is never put in the library folder, never shown again, never given to a paired phone, and sent only to the company it belongs to.</p>
   <h4>What is stored where</h4>
