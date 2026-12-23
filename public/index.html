@@ -2562,6 +2562,13 @@ async function openPhone() {
           <li>Or type <span class="phcode">${esc(st.url.replace('http://', ''))}</span> into the phone’s browser and enter the code <span class="phcode">${esc(st.code)}</span></li></ol></div>
         <p>The first time, Windows asks whether ${esc(APP())} may be reached on your network. Choose <b>Allow</b>; if the phone cannot open the page, that question is the usual reason. Each code pairs one device and then changes.</p>
         ${st.addrs.length > 1 ? `<p>This computer has more than one network address. If the first does not answer, try ${st.addrs.slice(1).map(a => `<code>${esc(a.ip)}:${st.port}</code>`).join(' or ')}.</p>` : ''}`}
+      ${st.on && !st.error && st.away ? `<h3 style="margin-top:14px">Away from home</h3>
+        <p>This computer has a Tailscale link. With Tailscale switched on in the phone too, the phone can reach ${esc(APP())} from anywhere, and that link is encrypted. A phone is paired for this address separately:</p>
+        <div class="phpair"><div class="phqr">${st.away.svg}</div><ol>
+          <li>Switch Tailscale on in the phone.</li>
+          <li>Point its camera at this square and open the link it offers.</li>
+          <li>Or type <span class="phcode">${esc(st.away.url.replace('http://', ''))}</span> into the phone’s browser and enter the code <span class="phcode">${esc(st.away.code)}</span></li></ol></div>
+        <p>If the page does not open, Windows is the usual reason: in Windows Security, under <b>Allow an app through firewall</b>, ${esc(APP())} needs <b>Private</b> ticked as well as Public.</p>` : ''}
       ${st.devices.length ? '<h3 style="margin-top:14px">Paired devices</h3>' + st.devices.map(v => `<div class="locrow" data-id="${esc(v.id)}"><div class="bd"><div class="t1">${esc(v.name)}</div><div class="t2">Paired ${when(v.at)} · last used ${when(v.seen)}</div></div><div class="act"><button class="btn" data-pforget>Remove</button></div></div>`).join('') : ''}
       <p style="margin-top:12px"><b>Home network only, not encrypted.</b> Phone access works inside your own network, and what passes between the phone and this computer is not encrypted. Switch it on only on a network you trust, never on public Wi-Fi.</p>
       <div class="btns">${st.on && st.url ? '<button class="btn" data-pcode title="Retire the code shown now and make a new one">New code</button>' : ''}<button class="btn${st.on ? '' : ' primary'}" data-pon="${st.on ? '' : '1'}">${st.on ? 'Turn off' : 'Turn on phone access'}</button><button class="btn" data-pclose>Close</button></div></div>`;

@@ -1,7 +1,7 @@
 'use strict';
 // Phone access: an optional second listener so a phone or tablet on the same home network can use the gallery.
 //   * Off until the owner switches it on, on this computer. The switch and the list of paired phones live on this computer only.
-//   * Only addresses on a home network are answered at all.
+//   * Only addresses on a home network are answered at all, or the owner's own devices over a private link (Tailscale).
 //   * A phone gets in only after pairing: it opens a one-time code shown on this computer (the QR square carries it) and is
 //     handed a long random key in a cookie. Only a fingerprint of that key is stored here; removing the phone forgets it.
 const http = require('http');
@@ -23,6 +23,18 @@ const isHome = ip => {
   const a = +m[1], b = +m[2];
   return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
 };
+
+// A private link (Tailscale): the owner's own devices, wherever they are, each with an address in 100.64.0.0/10. That range is
+// also used by some internet providers, so an address in it counts only when the request arrived on this computer's own
+// Tailscale address: the caller is then one of the owner's devices, and still has to be paired like any other.
+const strip = ip => String(ip || '').replace(/^::ffff:/i, '');
+const isLink = ip => { const m = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(strip(ip)); return !!m && +m[1] === 100 && +m[2] >= 64 && +m[2] <= 127; };
+const linkAddrs = nets => {
+  const out = [];
+  for (const [name, list] of Object.entries(nets || {})) if (/tailscale/i.test(name)) for (const a of list || []) if (!a.internal && a.family === 'IPv4' && isLink(a.address)) out.push(a.address);
+  return out;
+};
+const mayCome = (remote, local, nets) => isHome(remote) || (isLink(remote) && linkAddrs(nets).includes(strip(local)));
 
 module.exports = function ({ file, handle, log, name }) {
   // the program's name as the pairing page shows it (the server knows it; "PrintBinder" when it does not say)
@@ -65,6 +77,11 @@ module.exports = function ({ file, handle, log, name }) {
     if (run && a.length) {
       const p = livePair(), base = 'http://' + a[0].ip + ':' + port;
       st.url = base; st.code = p.code.slice(0, 4) + '-' + p.code.slice(4); st.svg = qrSvg(base + '/pair?c=' + p.code);
+    }
+    const link = linkAddrs(os.networkInterfaces())[0];
+    if (run && link) {   // away from home, over the owner's private link: its own address, and its own square to pair with
+      const p = livePair(), base = 'http://' + link + ':' + port;
+      st.away = { url: base, code: p.code.slice(0, 4) + '-' + p.code.slice(4), svg: qrSvg(base + '/pair?c=' + p.code) };
     }
     return st;
   }
@@ -177,7 +194,7 @@ document.getElementById('f').addEventListener('submit', async e => {
 
   // Every request from the network passes here first. Returns the paired device, or answers the request itself and returns null.
   async function gate(req, res, u) {
-    if (!isHome(req.socket.remoteAddress)) { res.writeHead(403); res.end('forbidden'); return null; }
+    if (!mayCome(req.socket.remoteAddress, req.socket.localAddress, os.networkInterfaces())) { res.writeHead(403); res.end('forbidden'); return null; }
     const route = u.pathname;
     if (route === '/pair') {
       if (req.method === 'POST') {
@@ -207,5 +224,5 @@ document.getElementById('f').addEventListener('submit', async e => {
     return dev;
   }
 
-  return { state, set, forget, gate, start: () => (cfg.on ? start() : Promise.resolve()), newCode: () => { newCode(); return state(); } };
+  return { state, set, forget, gate, mayCome, start: () => (cfg.on ? start() : Promise.resolve()), newCode: () => { newCode(); return state(); } };
 };
