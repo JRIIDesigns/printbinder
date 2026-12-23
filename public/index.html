@@ -3475,12 +3475,15 @@ async function rbLoop(run) {
 }
 async function rbOpen() {
   $('#rb').hidden = false; RB.on = true; RB.st = null; RB.seq = 0; RB.sn = -1; rbFit(); rbStart('Opening…');
+  try { if (!(history.state && history.state.rb)) history.pushState({ rb: 1 }, ''); } catch {}   // the phone's own Back button then works in here, and does not leave the library
   try { RB.st = await api('/api/rb/open', rbSize()); RB.sites = await api('/api/rb/sites'); }
   catch (e) { rbStart(e.message); return; }
   if (!RB.on) return;
   rbStart(); rbShow(); rbLoop(++RB.run);
 }
-function rbShut() { RB.on = false; RB.run++; clearInterval(RB.fling); $('#rb').hidden = true; try { document.activeElement.blur(); } catch {} }
+function rbShut(viaBack) { RB.on = false; RB.run++; clearInterval(RB.fling); $('#rb').hidden = true; try { document.activeElement.blur(); } catch {} if (!viaBack) { try { if (history.state && history.state.rb) history.back(); } catch {} } }
+// The phone's own Back button (or the swipe from the edge): one page back in Find models, and from its start page, back to the library.
+window.addEventListener('popstate', () => { if (!RB.on) return; if (RB.st && !RB.st.home) { try { history.pushState({ rb: 1 }, ''); } catch {} rbDo({ a: 'back' }); } else rbShut(true); });
 if (REMOTE) {
   $('#rbbtn').hidden = false; $('#rbbtn').addEventListener('click', rbOpen);
   $('#rb').addEventListener('click', e => {

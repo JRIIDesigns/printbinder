@@ -126,6 +126,10 @@ module.exports = function ({ file, handle, log, name }) {
     return state();
   }
 
+  // Lax, not Strict: a phone's browser holds a Strict cookie back when the page is come back to from another site (Back, a link, a
+  // bookmark opened from elsewhere), and the phone then looks unpaired. What changes anything here is a POST with a header of its
+  // own, which a Lax cookie is never sent with from another site.
+  const cookieFor = token => 'pg=' + token + '; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax';
   const cookieOf = req => { const m = /(?:^|;\s*)pg=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || ''); return m ? m[1] : ''; };
   function deviceOf(req) {
     const t = cookieOf(req);
@@ -155,7 +159,7 @@ module.exports = function ({ file, handle, log, name }) {
     cfg.devices.push({ id: crypto.randomBytes(6).toString('hex'), h: sha(token), name: nameFor(req), at: now, seen: now });
     save(); newCode();
     log('phone paired:', cfg.devices[cfg.devices.length - 1].name);
-    return { cookie: 'pg=' + token + '; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict' };
+    return { cookie: cookieFor(token) };
   }
   const json = (res, code, obj, head) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...head }); res.end(JSON.stringify(obj)); };
   function pairPage(res, msg) {
@@ -221,6 +225,7 @@ document.getElementById('f').addEventListener('submit', async e => {
       return null;
     }
     const now = Date.now();
+    if (req.method === 'GET' && route === '/') res.setHeader('Set-Cookie', cookieFor(cookieOf(req)));   // the page itself: the cookie is given again, so a pairing made before 2.2.6 gets the new setting and the year starts over
     dev.seen = now;
     if (now - savedAt > 60000) { savedAt = now; save(); }
     return dev;
