@@ -320,6 +320,28 @@ body.remote .pc{display:none!important}
 #phonebtn,#findbtn{display:flex;align-items:center;gap:6px}
 #phonebtn svg,#findbtn svg{width:14px;height:14px;fill:currentColor;display:block}
 #findbtn[hidden]{display:none}
+#rbbtn{font-size:0;gap:0;padding:8px 10px} #rbbtn svg{width:18px;height:18px;display:block} #rbbtn[hidden]{display:none}
+#rb{position:fixed;left:0;right:0;top:0;height:100%;z-index:30;display:flex;flex-direction:column;background:var(--bg);overscroll-behavior:none}
+#rb[hidden]{display:none}
+.rbbar{display:flex;gap:6px;align-items:center;padding:8px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.rbbar .btn{flex:none;padding:6px 11px;font-size:17px;line-height:1.2}
+.rbaddr{flex:1 1 0;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:99px;padding:7px 12px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.rbchips{display:flex;gap:6px;padding:6px 8px;overflow-x:auto;scrollbar-width:none;flex:none;background:var(--panel);border-bottom:1px solid var(--line)} .rbchips[hidden]{display:none} .rbchips .chip{flex:none;white-space:nowrap}
+.rbnote{flex:none;padding:8px 12px;font-size:13.5px;background:color-mix(in srgb,var(--sky) 22%,var(--panel));border-bottom:1px solid var(--line)} .rbnote[hidden]{display:none}
+.rbnote.good{background:color-mix(in srgb,var(--btn) 30%,var(--panel))} .rbnote.bad{background:color-mix(in srgb,var(--bad) 16%,var(--panel))}
+.rbview{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:#fff}
+#rbimg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none} #rbimg[hidden]{display:none}
+.rbload{position:absolute;left:0;top:0;height:3px;width:40%;background:var(--accent);animation:rbload 1.1s linear infinite} .rbload[hidden]{display:none}
+@keyframes rbload{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.rbstart{position:absolute;inset:0;overflow-y:auto;padding:16px 14px 30px;background:var(--bg)} .rbstart[hidden]{display:none}
+.rbsearch{display:flex;gap:8px;margin-bottom:14px} .rbsearch input{flex:1 1 0;min-width:0;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text)}
+.rbtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.rbtiles button{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);min-width:0}
+.rbtiles button span{color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rbhint{color:var(--dim);font-size:13px;margin-top:16px;line-height:1.45}
+.rbtype{display:flex;gap:6px;padding:8px;background:var(--panel);border-top:1px solid var(--line);flex:none} .rbtype[hidden]{display:none}
+.rbtype input{flex:1 1 0;min-width:0;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+.rbtype .btn{flex:none;font-size:17px;padding:6px 13px}
 .more{display:none;place-items:center;flex:none;border:0;padding:0;border-radius:50%;width:28px;height:28px;font-size:17px;font-weight:700;line-height:1;background:none;color:var(--dim)}
 .more:hover{background:var(--tile);color:var(--text)}
 .card .more{position:absolute;right:6px;bottom:6px;background:rgba(15,20,28,.6);color:#fff}
@@ -503,8 +525,23 @@ body.touch .helppage .linkb{padding:5px 0} body.touch .helpkeys td:first-child{w
   <button class="btn" id="aibtn" title="Describe, sort and ask Claude about your library (Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg><span id="ainame">AI assistant</span><span class="badge" id="aibadge"></span></button>
   <button class="btn pc" id="findbtn" hidden title="Browse model sites and download straight into your library (Ctrl+B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"/></svg>Find models</button>
   <button class="btn pc" id="phonebtn" title="Use PrintBinder from your phone on the home Wi-Fi (home network only, not encrypted)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h8V5zm4 14a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>Phone</button>
+  <button class="btn" id="rbbtn" hidden title="Find models online: browse the model sites and download straight to the computer" aria-label="Find models online"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"/></svg>Find models</button>
   <button class="btn" id="rescan" title="Check the folder again now">Rescan</button>
 </header>
+<div id="rb" hidden>
+  <div class="rbbar">
+    <button class="btn" data-rb="shut" aria-label="Back to your library" title="Back to your library">✕</button>
+    <button class="btn" data-rb="back" aria-label="Back one page" title="Back one page">←</button>
+    <button class="rbaddr" data-rb="addr" title="Type an address, or words to look for">Find models</button>
+    <button class="btn" data-rb="reload" aria-label="Load the page again" title="Load the page again">↻</button>
+    <button class="btn" data-rb="home" aria-label="Start page" title="Start page">⌂</button>
+    <button class="btn" data-rb="keys" aria-label="Type into the page" title="Type into the page">⌨</button>
+  </div>
+  <div class="rbchips" hidden></div>
+  <div class="rbnote" hidden role="status"></div>
+  <div class="rbview"><img id="rbimg" alt="The page, shown from your computer" draggable="false" hidden><div class="rbload" hidden></div><div class="rbstart"></div></div>
+  <div class="rbtype" hidden><input id="rbin" type="text" placeholder="Tap here, then type into the page" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Type into the page"><button class="btn" data-rb="bksp" aria-label="Delete a letter">⌫</button><button class="btn" data-rb="enter" aria-label="Enter">↵</button></div>
+</div>
 <div id="notes"></div>
 <div id="gallery">
   <aside id="side"><div id="sidehead">Folders<button class="btn" id="newfolder" title="Create a folder inside the selected folder">+ New folder</button></div><div id="tree" tabindex="0" aria-label="Folders"></div><div id="sidefoot"></div><div id="sidegrip" title="Drag to make the folder list wider or narrower (double-click to reset)"></div></aside>
@@ -3200,7 +3237,8 @@ const GUIDE = [
   ['phone', 'Phone access', () => `<p><b>Home network only, not encrypted.</b> Optional, and off until you switch it on${REMOTE ? ' on the computer' : ' (<button class="linkb" data-help="do-phone">Phone…</button>)'}. A phone or tablet on the same home network pairs once with a code shown on the computer, and then uses the same library and the same Review list in its browser. The computer has to be on with ${esc(APP())} running.</p>
     <p>On a phone, ☰ opens the folder list and ⋯ holds what a right-click holds on the computer; a long press selects. A few things stay on the computer: entering AI keys, slicers, and opening files in other programs.</p>
     <p>The connection works inside your home network only and is not encrypted, so switch it on only on a network you trust, never on public Wi-Fi.</p>
-    <p><b>Away from home.</b> If this computer and the phone both run Tailscale, signed in to the same account, Phone access also shows an “Away from home” address. The phone pairs once for that address and can then reach your library from anywhere, over a link that is private to your own devices and encrypted. If the page does not open, Windows Firewall is the usual reason: under <b>Allow an app through firewall</b>, ${esc(APP())} needs <b>Private</b> ticked.</p>`],
+    <p><b>Away from home.</b> If this computer and the phone both run Tailscale, signed in to the same account, Phone access also shows an “Away from home” address. The phone pairs once for that address and can then reach your library from anywhere, over a link that is private to your own devices and encrypted. If the page does not open, Windows Firewall is the usual reason: under <b>Allow an app through firewall</b>, ${esc(APP())} needs <b>Private</b> ticked.</p>
+    <p><b>Find models from the phone.</b> On the Away-from-home address, the globe button at the top opens Find models on the phone. The page is opened on the computer, out of sight, with the same walls and the same sign-ins as the Find models window there; the phone is sent pictures of it and sends back your taps, scrolling and typing. Press the site’s own Download button and the file is saved on the computer, into your library’s unsorted folder, with the page it came from noted. It works over the Tailscale address only, because that link is encrypted; pictures of signed-in pages are not sent across a home network in the clear. The page is closed after ten minutes without use.</p>`],
   ['updates', 'Updates', () => `<p>The program looks for a newer version when it starts and shows a notice when there is one; <b>Help &gt; Check for updates</b> looks at once. Nothing is installed until you press the button. After an update, “What’s new” says what changed.</p>
     <p>When several computers share one library, a copy older than the one that last worked on the library opens <b>look only</b> — it can browse but not change anything — until it has been updated.</p>`],
   ['kept', 'Where things are kept', () => `<table class="helpkeys"><tr><td><b>Your files</b></td><td>Where you put them. The program adds only two folders of its own to a library: <code>${esc(S.trash || '_Removed by Gallery')}</code> (removed files) and <code>${esc(OWNDIR())}</code> (its data).</td></tr>
@@ -3379,6 +3417,110 @@ $('#shade').addEventListener('click', () => { hideMenu(); document.body.classLis
 $('#phonebtn').addEventListener('click', () => openPhone());
 // Find models online is a window of the desktop program: the button is there only where that window can be opened
 if (!REMOTE && window.pgDesk && pgDesk.findModels) { $('#findbtn').hidden = false; $('#findbtn').addEventListener('click', () => pgDesk.findModels()); }
+// Find models from a phone. The page is opened on the computer, out of sight, and this screen is sent pictures of it; taps,
+// scrolling and typing are sent back. So the site's own Download button is pressed here and the file is saved on the computer,
+// into the library. Nothing of the page runs on this device.
+const RB = { on: false, st: null, seq: 0, sn: -1, run: 0, pic: '', sites: null, noteN: 0, noteT: 0, keys: null, at: '', tapY: 0, q: Promise.resolve(), fling: 0, w: 0, h: 0 };
+const rbEl = sel => $('#rb').querySelector(sel);
+const rbWait = ms => new Promise(ok => setTimeout(ok, ms));
+const rbHost = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const rbDo = m => (RB.q = RB.q.then(() => api('/api/rb/do', m)).catch(() => {}));   // one after another, so typed letters arrive in order
+const rbSize = () => { const v = rbEl('.rbview'); return { w: Math.round(v.clientWidth), h: Math.round(v.clientHeight), dpr: window.devicePixelRatio || 1 }; };
+function rbFit() {   // stay above the on-screen keyboard, and keep the place that was tapped in view while it is up
+  const b = $('#rb'), vv = window.visualViewport; if (b.hidden) return;
+  if (vv) { b.style.height = vv.height + 'px'; b.style.top = vv.offsetTop + 'px'; }
+  const img = $('#rbimg'), room = rbEl('.rbview').clientHeight, tall = img.offsetHeight;
+  img.style.transform = tall > room + 4 ? 'translateY(' + -Math.round(Math.max(0, Math.min(RB.tapY - room / 2, tall - room))) + 'px)' : '';
+}
+function rbStart(msg) {
+  const s = RB.sites || { start: [], saved: [] };
+  rbEl('.rbstart').innerHTML = msg ? `<p class="rbhint" style="color:var(--text);font-size:15px">${esc(msg)}</p>` : `<form class="rbsearch"><input type="search" id="rbq" placeholder="Search every site for a model" enterkeyhint="search" autocomplete="off" aria-label="Search every site for a model"><button class="btn primary">Search</button></form>
+    <div class="rbtiles">${[...s.start, ...s.saved].map(x => `<button type="button" data-go="${esc(x.url)}"><b>${esc(x.name)}</b><span>${esc(rbHost(x.url))}</span></button>`).join('')}</div>
+    <p class="rbhint">The page is opened on your computer and shown here, so what you download is saved straight into your library there, not on this device. The sign-ins are the ones in Find models on the computer.</p>`;
+}
+function rbShow() {
+  const st = RB.st; if (!st) return;
+  $('#rbimg').hidden = st.home; rbEl('.rbstart').hidden = !st.home; rbEl('.rbload').hidden = !st.loading;
+  rbEl('.rbaddr').textContent = st.home ? 'Find models' : rbHost(st.url) + (st.title ? ' — ' + st.title : '');
+  if (st.url !== RB.at) { RB.at = st.url; RB.keys = null; RB.tapY = 0; }
+  const chips = st.home ? [] : (st.chips || []).map(c => `<button class="chip${rbHost(c.url) === rbHost(st.url) ? ' on' : ''}" data-go="${esc(c.url)}">${esc(c.name)}</button>`);
+  if (!st.home && st.q && st.lib > 0) chips.push(`<button class="chip" data-rb="lib">${st.lib} in your library</button>`);
+  if (!st.home && st.have) chips.unshift('<span class="chip on">✓ In your library</span>');
+  const c = rbEl('.rbchips'), html = chips.join(''); if (c.dataset.h !== html) { c.dataset.h = html; c.innerHTML = html; } c.hidden = !chips.length;
+  if (st.note && st.note.n !== RB.noteN) {
+    RB.noteN = st.note.n; const n = rbEl('.rbnote'); n.textContent = st.note.text; n.className = 'rbnote' + (st.note.good ? ' good' : st.note.bad ? ' bad' : ''); n.hidden = false;
+    clearTimeout(RB.noteT); if (st.note.good || st.note.bad) RB.noteT = setTimeout(() => { n.hidden = true; rbFit(); }, st.note.good ? 7000 : 12000);
+  }
+  rbEl('.rbtype').hidden = st.home || !(RB.keys === null ? st.edit : RB.keys);
+  rbFit();
+}
+async function rbLoop(run) {
+  const mine = () => RB.on && run === RB.run;
+  while (mine()) {
+    if (document.hidden) { await rbWait(600); continue; }
+    let r; try { r = await fetch('/api/rb/frame?since=' + RB.seq + '&sn=' + RB.sn, { cache: 'no-store' }); } catch { await rbWait(1500); continue; }
+    if (!mine()) return;
+    if (r.status === 401) { location.replace('/'); return; }
+    if (r.status === 410) { try { RB.st = await api('/api/rb/open', rbSize()); RB.seq = 0; RB.sn = -1; rbShow(); } catch (e) { rbStart(e.message); await rbWait(3000); } continue; }   // the computer closed the page after a long quiet: a new one
+    if (!r.ok) { await rbWait(1500); continue; }
+    let st; try { st = JSON.parse(decodeURIComponent(r.headers.get('X-RB') || '')); } catch { await rbWait(800); continue; }
+    if (r.status === 200) { const b = await r.blob(); if (!mine()) return; const old = RB.pic; RB.pic = URL.createObjectURL(b); $('#rbimg').src = RB.pic; if (old) setTimeout(() => URL.revokeObjectURL(old), 1500); }
+    RB.st = st; RB.seq = st.seq; RB.sn = st.sn; rbShow();
+  }
+}
+async function rbOpen() {
+  $('#rb').hidden = false; RB.on = true; RB.st = null; RB.seq = 0; RB.sn = -1; rbFit(); rbStart('Opening…');
+  try { RB.st = await api('/api/rb/open', rbSize()); RB.sites = await api('/api/rb/sites'); }
+  catch (e) { rbStart(e.message); return; }
+  if (!RB.on) return;
+  rbStart(); rbShow(); rbLoop(++RB.run);
+}
+function rbShut() { RB.on = false; RB.run++; clearInterval(RB.fling); $('#rb').hidden = true; try { document.activeElement.blur(); } catch {} }
+if (REMOTE) {
+  $('#rbbtn').hidden = false; $('#rbbtn').addEventListener('click', rbOpen);
+  $('#rb').addEventListener('click', e => {
+    const go = e.target.closest('[data-go]'); if (go) return void rbDo({ a: 'go', url: go.dataset.go });
+    const b = e.target.closest('[data-rb]'); if (!b) return; const a = b.dataset.rb, st = RB.st;
+    if (a === 'shut') rbShut();
+    else if (a === 'back' || a === 'reload' || a === 'home') rbDo({ a });
+    else if (a === 'addr') { const t = prompt('An address, or words to look for', st && !st.home ? st.url : ''); if (t && t.trim()) rbDo({ a: 'go', url: t.trim() }); }
+    else if (a === 'keys') { if (!st || st.home) return; const shown = !rbEl('.rbtype').hidden; RB.keys = !shown; rbShow(); if (!shown) $('#rbin').focus(); }
+    else if (a === 'bksp') rbDo({ a: 'key', k: 'Backspace' });
+    else if (a === 'enter') rbDo({ a: 'key', k: 'Enter' });
+    else if (a === 'lib') { const q = st && st.q; rbShut(); if (q) setSearch(q); }
+  });
+  $('#rb').addEventListener('submit', e => { e.preventDefault(); const i = $('#rbq'), q = i ? i.value.trim() : ''; if (q) { i.blur(); rbDo({ a: 'search', q }); } });
+  // typing: each letter goes to the page as it is typed, and this box stays empty
+  const inp = $('#rbin'), send = () => { const t = inp.value; inp.value = ''; if (t) rbDo({ a: 'text', t }); };
+  inp.addEventListener('input', e => { if (!e.isComposing) send(); });
+  inp.addEventListener('compositionend', send);
+  inp.addEventListener('keydown', e => { if (e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); send(); rbDo({ a: 'key', k: 'Enter' }); } else if (e.key === 'Backspace' && !inp.value) { e.preventDefault(); rbDo({ a: 'key', k: 'Backspace' }); } });
+  // touch: a short touch is a tap on the page, a moving one scrolls it, and letting go while moving lets it run on a little
+  const img = $('#rbimg'); let p = null;
+  const spot = e => { const r = img.getBoundingClientRect(), k = RB.st.w / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, k }; };
+  const flush = () => { if (!p || (!p.dx && !p.dy)) return; const m = { a: 'scroll', x: p.x, y: p.y, dx: p.dx, dy: p.dy }; p.dx = p.dy = 0; p.sent = Date.now(); rbDo(m); };
+  img.addEventListener('pointerdown', e => { if (p || !RB.st || RB.st.home) return; clearInterval(RB.fling); const s = spot(e); p = { id: e.pointerId, x: s.x, y: s.y, k: s.k, cx: e.clientX, cy: e.clientY, far: 0, dx: 0, dy: 0, vy: 0, t: Date.now(), last: Date.now(), sent: 0 }; try { img.setPointerCapture(e.pointerId); } catch {} });
+  img.addEventListener('pointermove', e => {
+    if (!p || e.pointerId !== p.id) return;
+    const mx = e.clientX - p.cx, my = e.clientY - p.cy, now = Date.now(); p.cx = e.clientX; p.cy = e.clientY; p.far += Math.abs(mx) + Math.abs(my);
+    if (p.far < 10) return;
+    p.dx += mx * p.k; p.dy += my * p.k; p.vy = 0.6 * p.vy + 0.4 * (my * p.k / Math.max(1, now - p.last)); p.last = now;
+    if (now - p.sent > 45) flush();
+  });
+  const up = e => {
+    if (!p || e.pointerId !== p.id) return; const q = p;
+    if (e.type === 'pointerup' && q.far < 10 && Date.now() - q.t < 700) { RB.tapY = (e.clientY - img.getBoundingClientRect().top); rbDo({ a: 'tap', x: q.x, y: q.y }); }
+    else { flush(); let v = Date.now() - q.last < 80 ? q.vy * 50 : 0; if (Math.abs(v) > 12) RB.fling = setInterval(() => { v *= 0.88; if (Math.abs(v) < 5 || !RB.on) return clearInterval(RB.fling); rbDo({ a: 'scroll', x: q.x, y: q.y, dx: 0, dy: v }); }, 50); }
+    p = null;
+  };
+  img.addEventListener('pointerup', up); img.addEventListener('pointercancel', up);
+  img.addEventListener('contextmenu', e => e.preventDefault());
+  if (window.visualViewport) { visualViewport.addEventListener('resize', rbFit); visualViewport.addEventListener('scroll', rbFit); }
+  let turnT; window.addEventListener('resize', () => { clearTimeout(turnT); turnT = setTimeout(() => {   // the phone was turned: the page is given the new shape
+    if (!RB.on || !RB.st || document.activeElement === inp) return; rbFit(); const z = rbSize();
+    if (Math.abs(z.w - RB.st.w) > 20 || Math.abs(z.h - RB.st.h) > 120) api('/api/rb/open', z).catch(() => {});
+  }, 400); });
+}
 // the address bar: back, forward, up, the path as parts to click, and the menus for how the folder is shown
 $('#navback').addEventListener('click', () => navGo(-1));
 $('#navfwd').addEventListener('click', () => navGo(1));

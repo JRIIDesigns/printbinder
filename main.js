@@ -440,6 +440,7 @@ else {
     srv.hooks.licence = () => licenceText();
     // one line in the library's log saying which folders this start is using (never anything from inside them)
     srv.log(NAME + ' ' + app.getVersion() + ' | settings folder: ' + app.getPath('userData') + (settingsKept ? ' (kept from an earlier name)' : '') + ' | program folder in the library: ' + srv.APPDIR);
+    srv.hooks.findRemote = findModels.remote;   // Find models from a paired phone (browser.js)
     srv.hooks.openPath = p => shell.openPath(p);
     srv.hooks.reveal = p => shell.showItemInFolder(p);
     srv.hooks.chooseHome = () => { changeRoot().catch(e => srv.log('choose home', e && e.message)); };   // the button on the notice about a home folder that is too broad
@@ -497,6 +498,7 @@ else {
     win.once('ready-to-show', () => win.show());
     nativeTheme.on('updated', () => { if (win) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#0b1924' : '#f2f5f7'); });
     win.on('page-title-updated', e => e.preventDefault());
+    win.on('closed', () => { try { findModels.remote.close(); } catch {} });   // the page a phone was driving is out of sight: it must not keep the program running
     win.on('close', () => { try { const [w, h] = win.getNormalBounds ? [win.getNormalBounds().width, win.getNormalBounds().height] : win.getSize(); writeCfg({ ...readCfg(), win: { w, h, max: win.isMaximized() } }); } catch {} });
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('http://127.0.0.1:' + port + '/')) e.preventDefault(); });

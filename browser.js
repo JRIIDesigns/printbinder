@@ -62,6 +62,7 @@ const hostText = url => { try { return new URL(url).hostname.replace(/^www\./, '
 
 module.exports = function makeBrowser(c) {   // c: { root(), rescan(), log(), source(file, info), have(url), show(p), count(words), searchLibrary(words) }
   let win = null, view = null, ses = null, home = true, wired = false;
+  let R = null;   // the page a paired phone is driving, when there is one (further down)
   let mainView = null, tabs = [], tabAt = 0, searchQ = '', libCount = -1;   // a search: one tab per site, each loaded when it is first shown; view is always the page on show
   const popups = new Set();
   const log = (...a) => { try { if (c.log) c.log('find models:', ...a); } catch {} };   // faults only: never an address or a page
@@ -143,9 +144,10 @@ module.exports = function makeBrowser(c) {   // c: { root(), rescan(), log(), so
     const kw = g('meta[name="keywords"]'); if (!tags.length && kw) tags = kw.split(',');
     return { marked: !!g('meta[property="og:title"]'), title: String(g('meta[property="og:title"]') || document.title || '').slice(0, 400), desc: String(g('meta[property="og:description"]') || g('meta[name="description"]') || '').slice(0, 3000),
       lt: String(lt).slice(0, 200), lu: String(lu).slice(0, 300), by: String(by || '').slice(0, 200), site: String(g('meta[property="og:site_name"]') || '').slice(0, 100), tags: tags.slice(0, 20).map(t => String(t).slice(0, 60)) }; })()`;
-  async function pageFacts() {
-    if (home || !view) return null;
-    const wc = view.webContents, u = wc.getURL(); if (!/^https?:/i.test(u) || !allowedSync(u)) return null;
+  async function pageFacts(from) {
+    const far = !!(R && from === R.wc);   // a download started from the page a phone is driving
+    if (far ? R.home : (home || !view)) return null;
+    const wc = far ? R.wc : view.webContents, u = wc.getURL(); if (!/^https?:/i.test(u) || !allowedSync(u)) return null;
     let p = null; try { p = await Promise.race([wc.executeJavaScript(PAGE_FACTS, false), new Promise(ok => setTimeout(() => ok(null), 1500))]); } catch {}
     const info = { u };
     if (p && typeof p === 'object') {
@@ -169,10 +171,11 @@ module.exports = function makeBrowser(c) {   // c: { root(), rescan(), log(), so
   function closeIfEmpty(wc) { try { for (const w of popups) if (w.webContents === wc && !/^https?:/i.test(wc.getURL())) setTimeout(() => { try { w.close(); } catch {} }, 300); } catch {} }
   async function download(item, from) {
     const full = String(item.getURL());
+    const say = o => { if (R && from === R.wc) rNote(o); else tell('pb-note', o); };
     if (full === lastDl.url && Date.now() - lastDl.at < 8000) { item.cancel(); return closeIfEmpty(from); }   // some sites ask for the same file twice: it is saved once
     lastDl = { url: full, at: Date.now() };
     closeIfEmpty(from);
-    const refuse = text => { item.cancel(); tell('pb-note', { bad: true, text }); };
+    const refuse = text => { item.cancel(); say({ bad: true, text }); };
     const root = c.root();
     if (typeof root !== 'string' || !root) return refuse('Choose a home folder first; downloads are saved into your library.');
     const raw = safeName(item.getFilename() || 'download'), ext = extOf(raw);
@@ -187,35 +190,39 @@ module.exports = function makeBrowser(c) {   // c: { root(), rescan(), log(), so
     for (let i = 2; fs.existsSync(dest) || fs.existsSync(dest + '.part') || claimed.has(dest.toLowerCase()); i++) dest = path.join(dir, raw.replace(/(\.[^.]+)?$/, ' (' + i + ')$1'));
     claimed.add(dest.toLowerCase()); recent.push(now); active++;
     item.setSavePath(dest + '.part');   // set at once, so no "Save as" window opens; the name is put right when the file has arrived whole
-    const facts = pageFacts().catch(() => null);   // the page as it is now, before the owner moves on
+    const facts = pageFacts(from).catch(() => null);   // the page as it is now, before the owner moves on
     const short = raw.length > 60 ? raw.slice(0, 57) + '…' : raw;
-    tell('pb-note', { text: 'Downloading “' + short + '” …' });
+    say({ text: 'Downloading “' + short + '” …' });
     item.on('updated', () => {
       if (item.getReceivedBytes() > MAX_BYTES) { item.cancel(); return; }
-      const t = item.getTotalBytes(); tell('pb-note', { text: 'Downloading “' + short + '”' + (t ? ' ' + Math.round(100 * item.getReceivedBytes() / t) + '%' : ' …') });
+      const t = item.getTotalBytes(); say({ text: 'Downloading “' + short + '”' + (t ? ' ' + Math.round(100 * item.getReceivedBytes() / t) + '%' : ' …') });
     });
     item.once('done', (e, how) => {
       active = Math.max(0, active - 1); claimed.delete(dest.toLowerCase());
-      if (how !== 'completed') { try { fs.rmSync(dest + '.part', { force: true }); } catch {} tell('pb-note', { bad: true, text: 'The download of “' + short + '” did not finish.' }); return; }
+      if (how !== 'completed') { try { fs.rmSync(dest + '.part', { force: true }); } catch {} say({ bad: true, text: 'The download of “' + short + '” did not finish.' }); return; }
       try { if (fs.existsSync(dest)) throw new Error('a file of that name arrived first'); fs.renameSync(dest + '.part', dest); }
-      catch (err) { try { fs.rmSync(dest + '.part', { force: true }); } catch {} log('a download could not be put in place:', err.message); tell('pb-note', { bad: true, text: 'Could not save “' + short + '”: ' + err.message }); return; }
+      catch (err) { try { fs.rmSync(dest + '.part', { force: true }); } catch {} log('a download could not be put in place:', err.message); say({ bad: true, text: 'Could not save “' + short + '”: ' + err.message }); return; }
       const got = path.basename(dest);
-      tell('pb-note', { good: true, text: 'Saved “' + (got.length > 60 ? got.slice(0, 57) + '…' : got) + '” into “' + where + '” in your library.' });
+      say({ good: true, text: 'Saved “' + (got.length > 60 ? got.slice(0, 57) + '…' : got) + '” into “' + where + '” in your library.' });
       dlList.unshift({ name: got, where, p: path.relative(root, dest).split(path.sep).join('/') }); if (dlList.length > 100) dlList.pop(); sendSession();
-      facts.then(info => { try { if (info && c.source) c.source(dest, { ...info, n: raw }); } catch {} }).finally(() => { try { c.rescan(); } catch {} setTimeout(checkHave, 2500); });
+      facts.then(info => { try { if (info && c.source) c.source(dest, { ...info, n: raw }); } catch {} }).finally(() => { try { c.rescan(); } catch {} setTimeout(() => { checkHave(); rHave(); }, 2500); });
     });
   }
 
   // The walls every page here gets, the pop-ups included: no way round the refused addresses by a link, a redirect or a new
   // window, and nothing sent between computers on the home network by a video-call connection.
-  function guard(wc, isPopup) {
+  function guard(wc, isPopup, far) {
     try { wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp'); } catch {}
     const fine = url => allowedSync(url) && /^(https?|about|blob|data):/i.test(url);
-    const stop = (e, url) => { if (!fine(url)) { e.preventDefault(); if (!isPopup) tell('pb-note', { bad: true, text: 'That link cannot be opened here.' }); } };
+    const stop = (e, url) => { if (!fine(url)) { e.preventDefault(); if (far) rNote({ bad: true, text: 'That link cannot be opened here.' }); else if (!isPopup) tell('pb-note', { bad: true, text: 'That link cannot be opened here.' }); } };
     wc.on('will-navigate', stop);
     wc.on('will-redirect', stop);
     wc.on('will-frame-navigate', e => { try { if (!fine(e.url)) e.preventDefault(); } catch {} });
     wc.setWindowOpenHandler(({ url }) => {
+      if (far) {   // a phone has one page: what would open a window opens in it instead
+        if (url && /^https?:/i.test(url) && allowedSync(url)) setImmediate(() => { try { if (R && R.wc === wc) wc.loadURL(url).catch(() => {}); } catch {} });
+        return { action: 'deny' };
+      }
       if (home && !isPopup) return { action: 'deny' };   // nothing opens windows from behind the start page
       if (url && url !== 'about:blank' && (!/^https?:/i.test(url) || !allowedSync(url))) return { action: 'deny' };
       if (popups.size >= 4) return { action: 'deny' };
@@ -323,6 +330,117 @@ module.exports = function makeBrowser(c) {   // c: { root(), rescan(), log(), so
     });
   }
 
+  // ---------- Find models from a paired phone ----------
+  // The page is shown on this computer, out of sight, in a view of its own the shape of the phone's screen. It has the same walls
+  // and the same sign-ins as the window above. The phone is sent pictures of it and sends back taps, scrolling and typed text, so
+  // the site's own Download button is pressed by the owner, and the file is saved here like any other download.
+  const START = [['Printables', 'https://www.printables.com/'], ['MakerWorld', 'https://makerworld.com/'], ['Creality Cloud', 'https://www.crealitycloud.com/'], ['Thingiverse', 'https://www.thingiverse.com/']];
+  const R_QUIET = 20000, R_IDLE = 10 * 60000;   // pictures stop when nobody has asked for one for a while; later the page is closed
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+n) ? Math.round(+n) : lo));
+  const rAlive = () => !!(R && R.win && !R.win.isDestroyed());
+  function rWake() { if (!R) return; const w = R.wait; R.wait = []; for (const f of w) { try { f(); } catch {} } }
+  function rChanged() { if (!R) return; R.sn++; rWake(); }
+  function rNote(o) { if (!R) return; R.note = { text: String(o.text || '').slice(0, 300), bad: !!o.bad, good: !!o.good, n: ++R.noteN }; rChanged(); }
+  function rHave() { if (!rAlive()) return; try { const u = R.home ? '' : R.wc.getURL(); const n = u && /^https?:/i.test(u) && c.have ? c.have(u).length : 0; if (n !== R.have) { R.have = n; rChanged(); } } catch {} }
+  function rTouch() { if (!rAlive()) return; R.last = Date.now(); if (R.paused) { R.paused = false; try { R.wc.startPainting(); R.wc.invalidate(); } catch {} } }
+  function rState() {
+    const wc = R.wc; let back = false; try { back = !R.home; } catch {}
+    return { seq: R.seq, sn: R.sn, w: R.w, h: R.h, home: R.home, url: R.home ? '' : String(wc.getURL()).slice(0, 600), title: R.home ? '' : String(wc.getTitle()).slice(0, 120), loading: !R.home && wc.isLoading(), back,
+      edit: !!R.edit, note: R.note, have: R.have, q: R.q, chips: R.chips, lib: R.lib };
+  }
+  function rClose() {
+    if (!R) return;
+    const r = R; R = null; clearInterval(r.timer);
+    for (const f of r.wait) { try { f(); } catch {} }
+    try { if (!r.win.isDestroyed()) r.win.destroy(); } catch {}
+  }
+  function rOpen(size) {
+    if (!ses) setUpSession();
+    const w = clamp(size && size.w, 300, 1100), h = clamp(size && size.h, 320, 1600), dpr = size && +size.dpr >= 1.5 ? 2 : 1;   // drawn at twice the size for a sharp phone screen, never more
+    if (rAlive()) { if (R.w !== w || R.h !== h) { R.w = w; R.h = h; try { R.win.setContentSize(w, h); } catch {} } rTouch(); return rState(); }
+    const bw = new BrowserWindow({ show: false, width: w, height: h, useContentSize: true, frame: false, skipTaskbar: true, title: 'Find models (phone)',
+      webPreferences: { offscreen: { deviceScaleFactor: dpr }, session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, devTools: false, webviewTag: false } });
+    const wc = bw.webContents;
+    R = { win: bw, wc, w, h, home: true, img: null, seq: 0, sn: 0, jpg: null, jpgSeq: -1, wait: [], note: null, noteN: 0, have: 0, edit: false, q: '', chips: [], lib: -1, last: Date.now(), paused: false, timer: null };
+    try { wc.setAudioMuted(true); } catch {}   // nothing a page plays is heard on the computer
+    try { wc.setFrameRate(12); } catch {}
+    guard(wc, false, true);
+    wc.on('dom-ready', () => { wc.insertCSS('::-webkit-scrollbar{width:0!important;height:0!important}').catch(() => {}); });   // a finger scrolls it: the computer's scroll bar would only take room
+    wc.on('paint', (e, dirty, image) => { if (!R || R.wc !== wc) return; R.img = image; R.seq++; rWake(); });
+    const nav = () => { if (!R || R.wc !== wc) return; R.edit = false; rHave(); rChanged(); };
+    wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav);
+    wc.on('page-title-updated', () => rChanged()); wc.on('did-start-loading', () => rChanged()); wc.on('did-stop-loading', () => rChanged());
+    wc.on('did-fail-load', (e, code, desc, url, isMain) => { if (R && R.wc === wc && isMain && code !== -3 && !R.home) rNote({ bad: true, text: 'The page could not be opened (' + desc + ').' }); });
+    bw.on('closed', () => { if (R && R.win === bw) rClose(); });
+    R.timer = setInterval(() => {
+      if (!rAlive()) return; const idle = Date.now() - R.last;
+      if (idle > R_IDLE) return rClose();
+      if (idle > R_QUIET && !R.paused) { R.paused = true; try { wc.stopPainting(); } catch {} }
+    }, 5000);
+    wc.loadURL('about:blank').catch(() => {});
+    return rState();
+  }
+  // The newest picture of the page, when it is newer than the one the phone has; otherwise the answer waits a while for one.
+  function rFrame(since, sn) {
+    return new Promise(done => {
+      if (!rAlive()) return done({ gone: true });
+      rTouch();
+      const out = () => {
+        if (!rAlive()) return done({ gone: true });
+        let jpg = null;
+        if (R.img && R.seq !== since && !R.home) { if (R.jpgSeq !== R.seq) { try { R.jpg = R.img.toJPEG(72); R.jpgSeq = R.seq; } catch { R.jpg = null; } } jpg = R.jpg; }
+        done({ jpg, state: rState() });
+      };
+      if ((R.img && R.seq !== since && !R.home) || R.sn !== sn) return out();
+      const go = () => { clearTimeout(t); out(); };
+      const t = setTimeout(() => { if (R) R.wait = R.wait.filter(f => f !== go); out(); }, 12000);
+      R.wait.push(go);
+    });
+  }
+  function rGo(url) {
+    let u = String(url || '').trim().slice(0, 2000); if (!u) return;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = /^[^\s/]+\.[^\s/]+(\/.*)?$/.test(u) ? 'https://' + u : 'https://duckduckgo.com/?q=' + encodeURIComponent(u);
+    try { u = new URL(u).href; } catch { u = ''; }
+    if (!/^https?:/i.test(u) || !allowedSync(u)) return rNote({ bad: true, text: 'That address cannot be opened here.' });
+    R.home = false; R.wc.loadURL(u).catch(() => {}); rChanged();
+  }
+  function rHome() { R.home = true; R.edit = false; R.q = ''; R.chips = []; R.lib = -1; R.have = 0; try { R.wc.stop(); R.wc.loadURL('about:blank').catch(() => {}); } catch {} rChanged(); }
+  const KEYS = { Enter: 'Return', Backspace: 'Backspace', Tab: 'Tab', Escape: 'Escape', Up: 'Up', Down: 'Down', Left: 'Left', Right: 'Right', Space: 'Space' };
+  const EDITING = '(() => { const e = document.activeElement; return !!e && (e.isContentEditable || (/^(textarea|select)$/i.test(e.tagName)) || (/^input$/i.test(e.tagName) && !/^(button|submit|reset|checkbox|radio|file|range|color|image)$/i.test(e.type || ""))); })()';
+  function rAct(m) {
+    if (!m || typeof m !== 'object') return { error: 'Nothing to do.' };
+    if (m.a === 'close') { rClose(); return { ok: true }; }
+    if (!rAlive()) return { gone: true };
+    rTouch();
+    const wc = R.wc, nh = wc.navigationHistory, x = clamp(m.x, 0, R.w - 1), y = clamp(m.y, 0, R.h - 1);
+    if (m.a === 'go') rGo(m.url);
+    else if (m.a === 'home') rHome();
+    else if (m.a === 'back') { let prev = ''; try { const i = nh.getActiveIndex(); prev = i > 0 ? nh.getEntryAtIndex(i - 1).url : ''; } catch {} if (!R.home && nh.canGoBack() && prev && prev !== 'about:blank') nh.goBack(); else rHome(); }
+    else if (m.a === 'fwd') { if (!R.home && nh.canGoForward()) nh.goForward(); }
+    else if (m.a === 'reload') { if (!R.home) wc.reload(); }
+    else if (m.a === 'search') {
+      const q = String(m.q || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!q) return { ok: true };
+      const list = [...SEARCH, ...readSites().filter(s => s.q).map(s => [s.name || hostText(s.url), s.q])].slice(0, 12).map(([name, tpl]) => ({ name: String(name).slice(0, 40), url: tpl.replace('%s', encodeURIComponent(q)) })).filter(t => allowedSync(t.url));
+      if (!list.length) return { ok: true };
+      R.q = q; R.chips = list; R.lib = -1; rGo(list[0].url);
+      if (c.count) Promise.resolve(c.count(q)).then(n => { if (R && R.q === q) { R.lib = Number.isFinite(+n) ? +n : -1; rChanged(); } }).catch(() => {});
+    }
+    else if (R.home) return { ok: true };   // what follows acts on a page, and there is none behind the start page
+    else if (m.a === 'tap') {
+      try { wc.focus(); } catch {}
+      wc.sendInputEvent({ type: 'mouseMove', x, y });
+      wc.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 });
+      wc.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 });
+      setTimeout(() => { if (!rAlive() || R.wc !== wc) return; wc.executeJavaScript(EDITING, false).then(ed => { if (R && R.wc === wc && R.edit !== !!ed) { R.edit = !!ed; rChanged(); } }).catch(() => {}); }, 350);
+    }
+    else if (m.a === 'scroll') wc.sendInputEvent({ type: 'mouseWheel', x, y, deltaX: clamp(m.dx, -3000, 3000), deltaY: clamp(m.dy, -3000, 3000), canScroll: true });
+    else if (m.a === 'text') { const t = String(m.t || '').slice(0, 2000); if (t) wc.insertText(t).catch(() => {}); }
+    else if (m.a === 'key') { const k = KEYS[m.k]; if (k) { wc.sendInputEvent({ type: 'keyDown', keyCode: k }); if (m.k === 'Enter') wc.sendInputEvent({ type: 'char', keyCode: '\r' }); if (m.k === 'Space') wc.sendInputEvent({ type: 'char', keyCode: ' ' }); wc.sendInputEvent({ type: 'keyUp', keyCode: k }); } }
+    return { ok: true };
+  }
+  const rSites = () => ({ start: START.map(([name, url]) => ({ name, url })), saved: readSites().map(s => ({ name: s.name || hostText(s.url), url: s.url })) });
+  const remote = { open: rOpen, frame: rFrame, act: rAct, sites: rSites, close: rClose };
+
   function open(url) {
     if (win && !win.isDestroyed()) { win.show(); win.focus(); if (url) go(url); return; }
     if (!ses) setUpSession();
@@ -340,7 +458,7 @@ module.exports = function makeBrowser(c) {   // c: { root(), rescan(), log(), so
     win.once('ready-to-show', () => { place(); win.show(); state(); sendSites(); sendTabs(); if (url) go(url); });
     win.on('closed', () => { for (const w of popups) { try { w.close(); } catch {} } for (const v of [mainView, ...tabs.map(t => t.view)]) { try { if (v && !v.webContents.isDestroyed()) v.webContents.close(); } catch {} } win = null; view = null; mainView = null; tabs = []; searchQ = ''; });
   }
-  return { open, close: () => { if (win && !win.isDestroyed()) win.close(); } };
+  return { open, remote, close: () => { rClose(); if (win && !win.isDestroyed()) win.close(); } };
 };
 module.exports.isPrivateHost = isPrivateHost;
 module.exports.privateAddress = privateAddress;

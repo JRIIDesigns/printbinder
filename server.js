@@ -1794,6 +1794,34 @@ function openWebsite() {
   spawn('rundll32.exe', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore', windowsHide: true }).on('error', e => log('website', e.message)).unref();
 }
 // One handler for both doors: this computer's own window (remote = false) and paired devices on the home network (remote = true).
+// Find models from a paired phone: pictures of a page shown out of sight on this computer, and the phone's taps sent back to it
+// (browser.js). Only for a paired device, and only over the private link: pictures of signed-in pages and what is typed into
+// them are not sent across a home network in the clear.
+const RB_WHY = 'Find models on a phone works over the Tailscale address only, because that link is encrypted. Open the “Away from home” address shown in Phone access on the computer.';
+function rbGate(req, res, remote) {
+  if (!remote || !hooks.findRemote) { sendJSON(res, 409, { error: 'On the computer, Find models has a window of its own.' }); return null; }
+  if (!req.pbLink) { sendJSON(res, 409, { error: RB_WHY, needLink: true }); return null; }
+  return hooks.findRemote;
+}
+async function rbGet(req, res, u, route, remote) {
+  const rb = rbGate(req, res, remote); if (!rb) return;
+  if (route === '/api/rb/sites') return sendJSON(res, 200, rb.sites());
+  if (route === '/api/rb/frame') {
+    const r = await rb.frame(+u.searchParams.get('since') || 0, +u.searchParams.get('sn') || 0);
+    if (r.gone) return sendJSON(res, 410, { gone: true });
+    const head = { 'Cache-Control': 'no-store', 'X-RB': encodeURIComponent(JSON.stringify(r.state)) };
+    if (!r.jpg) { res.writeHead(204, head); return res.end(); }
+    res.writeHead(200, { ...head, 'Content-Type': 'image/jpeg', 'Content-Length': r.jpg.length, 'X-Content-Type-Options': 'nosniff' }); return res.end(r.jpg);
+  }
+  res.writeHead(404); res.end('not found');
+}
+function rbPost(req, res, route, body, remote) {
+  const rb = rbGate(req, res, remote); if (!rb) return;
+  if (route === '/api/rb/open') return sendJSON(res, 200, rb.open(body || {}));
+  if (route === '/api/rb/do') return sendJSON(res, 200, rb.act(body || {}));
+  res.writeHead(404); res.end('not found');
+}
+
 async function handle(req, res, remote) {
   try {
     const u = new URL(req.url, 'http://x');
@@ -1807,6 +1835,7 @@ async function handle(req, res, remote) {
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {
+      if (route.startsWith('/api/rb/')) return rbGet(req, res, u, route, remote);
       if (route === '/' && remote) {   // the same page, told that it is being used from another device
         const html = (await fsp.readFile(path.join(__dirname, 'public', 'index.html'), 'utf8')).replace('<body>', '<body class="remote">');
         res.writeHead(200, { 'Content-Type': MIME.html, 'Cache-Control': 'no-store' }); return res.end(req.method === 'HEAD' ? undefined : html);
@@ -1901,6 +1930,7 @@ async function handle(req, res, remote) {
       const body = await readBody(req);
       try {
         if (OUTDATED && !RO_OK.test(route)) return sendJSON(res, 423, { error: 'This copy of ' + brandOf().name + ' is out of date, so it only looks. Update it to make changes.', outdated: true });
+        if (route.startsWith('/api/rb/')) return rbPost(req, res, route, body, remote);
         if (route === '/api/update/start') { if (!hooks.update) throw new Error('Updating is done from the installed app on the computer.'); hooks.update(); return sendJSON(res, 200, { ok: true }); }
         { const r = await desk.handle(req, route, body, remote); if (r) return sendJSON(res, 200, r); }
         if (route === '/api/phone/set') return sendJSON(res, 200, await phone.set(!!body.on));

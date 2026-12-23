@@ -44,6 +44,7 @@ module.exports = function ({ file, handle, log, name }) {
   try { const c = JSON.parse(fs.readFileSync(file, 'utf8')); cfg = { on: !!c.on, port: +c.port || PORT0, devices: Array.isArray(c.devices) ? c.devices : [] }; } catch {}
   const save = () => { try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(cfg, null, 2)); } catch (e) { log('phone settings', e.message); } };
   const BIND = process.env.GALLERY_PHONE_HOST || '0.0.0.0';   // tests bind it to this computer only
+  const TEST_LINK = BIND === '127.0.0.1' && process.env.GALLERY_TEST_LINK === '1';   // a test, with the listener on this computer only, standing in for the private link
   let lan = null, port = 0, error = '', pair = null, bad = [], savedAt = 0;
 
   // the addresses a phone could use, likeliest first: real network cards before virtual ones
@@ -195,6 +196,7 @@ document.getElementById('f').addEventListener('submit', async e => {
   // Every request from the network passes here first. Returns the paired device, or answers the request itself and returns null.
   async function gate(req, res, u) {
     if (!mayCome(req.socket.remoteAddress, req.socket.localAddress, os.networkInterfaces())) { res.writeHead(403); res.end('forbidden'); return null; }
+    req.pbLink = isLink(req.socket.remoteAddress) || TEST_LINK;   // over the private link, which is encrypted: asked about by what must not cross a home network in the clear
     const route = u.pathname;
     if (route === '/pair') {
       if (req.method === 'POST') {
