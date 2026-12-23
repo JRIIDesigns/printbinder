@@ -66,6 +66,7 @@ Requirements: Windows 10 or 11, 64-bit.
 - **Hidden folders.** Leave a folder out of the gallery, search, Review and everything an assistant is shown.
 - **AI assistants (optional).** Claude, ChatGPT or Gemini, with your own API key.
 - **Phone access (optional; home network only, not encrypted).** Pair a phone or tablet on the same home network with a one-time code and use your library from its browser. Off until you switch it on. With Tailscale on the computer and the phone, a paired phone can also reach it away from home, over that private, encrypted link.
+- **Find models from the phone.** Over the Tailscale address, a paired phone can drive Find models: the page is opened on the computer and shown on the phone, and what you download is saved on the computer, into the library.
 - **Help inside the program.** A guide, every keyboard shortcut, what is new, and a privacy statement, all under Help.
 
 ## AI keys

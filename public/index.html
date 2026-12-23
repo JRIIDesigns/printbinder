@@ -3082,6 +3082,11 @@ PG.shortcuts = SHORTCUTS;
 // build being made now: it is shown under the number the program reports, as long as that is newer than every numbered entry.
 // When a release is cut, give it its number and start a new '' entry for the next one.
 const WHATSNEW = [
+  { v: '2.2.5', title: 'Find models from your phone', items: [
+    'On the <b>Away from home</b> address, the globe button at the top of the phone page opens <b>Find models</b>. Search every site at once or open one, just as on the computer.',
+    'The page is opened on your computer and shown on the phone. Tap, scroll and type as usual, then press the site’s own Download button: the file is saved on the computer, straight into your library’s unsorted folder, with the page it came from noted.',
+    'It uses the sign-ins you already have in Find models on the computer, and it works over the Tailscale address only, because that link is encrypted.',
+  ] },
   { v: '2.2.4', title: 'Phone access away from home', items: [
     'If this computer and your phone both run <b>Tailscale</b>, signed in to the same account, the phone can use your library from anywhere, not just on the home Wi-Fi. <b>Phone access</b> shows an “Away from home” address with its own square to pair with.',
     'That link is private to your own devices and encrypted. Nothing is opened to the internet, and a phone still has to be paired with a code shown on the computer.',
